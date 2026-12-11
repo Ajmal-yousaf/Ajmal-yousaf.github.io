@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.ajmal_yousaf.twa",
+        "sha256_cert_fingerprints": ["67:F9:11:55:7A:A8:49:B9:3C:AB:07:36:78:0F:0A:07:3A:02:1E:A4:B0:15:A6:8D:F7:CF:FF:6E:C1:2B:B9:9C"]
+      }
+    }]
