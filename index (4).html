@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F4E9E"><title>Daily Schedule</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--b:#1F4E9E;--l:#EAF0FA;--t:#1b2333;--m:#5b667a;--r:#c62828}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Roboto,system-ui,Arial;background:#f3f5f9;color:var(--t)}
+header{background:var(--b);color:#fff;padding:14px 16px;font-weight:700;position:sticky;top:0;z-index:5}
+main{padding:12px;max-width:900px;margin:auto;padding-bottom:84px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #dde}
+nav button{flex:1;border:0;background:none;padding:12px 0;font-size:13px;color:var(--m)}nav button.on{color:var(--b);font-weight:700}
+.card{background:#fff;border:1px solid #e1e6ef;border-radius:10px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:var(--l);border-radius:8px;padding:10px}.stat b{font-size:24px;color:var(--b);display:block}
+label{display:block;font-size:13px;color:var(--m);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;background:#fff}
+.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:var(--b);color:#fff;font:600 14px inherit;margin:6px 6px 0 0;text-decoration:none}
+.btn.o{background:#fff;color:var(--b);border:1px solid var(--b)}.btn.d{background:var(--r)}
+.chips span{display:inline-block;background:var(--l);border-radius:16px;padding:5px 10px;margin:3px}.chips i{margin-left:8px;color:var(--r);font-style:normal;cursor:pointer}
+.row{display:flex;gap:8px}.row input{flex:1}.row .btn{margin:0}
+.warn{background:#fff4e5;border-left:4px solid #f59e0b;padding:8px;margin:4px 0;font-size:13px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+.pv{overflow-x:auto}.pv table{border-collapse:collapse;min-width:860px;font:11px Arial}.pv td,.pv th{border:1px solid #000;padding:5px;text-align:center;white-space:pre-line}
+.pv .t{background:var(--b);color:#fff;font-size:16px}.pv .d{background:#DCE6F5;font-size:13px}.pv th{background:var(--b);color:#fff}
+#toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{border:1px solid #dbe3f0;background:#fff;border-radius:10px;padding:16px 14px;text-align:left;font:inherit;color:var(--t);cursor:pointer}.tile b{display:block;color:var(--b);font-size:15px;margin-bottom:2px}.tile span{font-size:12px;color:var(--m)}.tile.p{background:var(--b);border-color:var(--b)}.tile.p b,.tile.p span{color:#fff}
+</style></head><body>
+<header>Daily Schedule</header><main id="app">Loading...</main>
+<nav><button data-v="dash" onclick="go('dash')">Home</button><button data-v="edit" onclick="newSched()">New</button>
+<button data-v="hist" onclick="go('hist')">History</button><button data-v="exp" onclick="go('exp')">Export</button><button onclick="M.t='LEAVE';M.e={};go('master')">Leave</button>
+<button data-v="master" onclick="go('master')">Data</button></nav><div id="toast"></div>
+<script>/* Shows any error on screen instead of hanging on Loading&#x2026; */
+window.onerror=function(m,src,l){var NL=String.fromCharCode(10),t=document.documentElement.outerHTML.split(NL),x=[];
+for(var i=Math.max(0,l-6);i<Math.min(t.length,l+3);i++)x.push((i+1)+': '+t[i].slice(0,220));
+var a=document.getElementById('app');a.innerHTML='<div class="card"><b>Error: '+m+' (line '+l+')</b><pre style="white-space:pre-wrap;font-size:11px;overflow:auto"></pre></div>';a.querySelector('pre').textContent=x.join(NL)};
+setTimeout(function(){var a=document.getElementById('app');if(a.textContent.trim()=='Loading...')a.innerHTML='<div class="card">Still loading after 25 seconds. The server did not answer. Check your internet and reopen the app.</div>'},25000);
+</script>
+<script>
+const NL=String.fromCharCode(10),H='https:'+'/'+'/';let D,S,V='dash',M={t:'PROJECTS',e:{},q:''},HF={q:'',t:''};
+const ALT=['By Bus','By Taxi','Own Transportation','Other'],NOTES=['Need PPE','Material required','Special access required','Client approval required'];
+const COLS=['PROJECT','TIME','DROP OFF','PICK UP','PROJECT ENGINEER','SUPERVISOR','TECHNICIAN/ENGINEER','VEHICLE DETAILS','NOTES'];
+const F={PROJECTS:['name','location','category','type','active'],EMPLOYEES:['name','category','designation','team','active'],VEHICLES:['name','reg','colour','type','active'],LEAVE:['name','from','to','remarks'],USERS:['email','role']};
+const OPT={type_PROJECTS:['PPM','Fault Call','Additional Work','Other'],category_EMPLOYEES:['Project Engineer','Supervisor','Technician','Engineer','Other'],active:['Yes','No'],role:['admin','editor','viewer']};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const act=t=>(D[t]||[]).filter(x=>x.active!='No');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const fmtD=d=>d?d.split('-').reverse().join('/'):'',day=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'long'}).toUpperCase():'';
+const t12=t=>{const m=String(t||'').split(':');if(m.length!=2||m[0]===''||isNaN(m[0])||isNaN(m[1]))return t||'';const h=+m[0];return(h%12||12)+':'+m[1]+(h<12?' AM':' PM')};
+const API_URL='https://script.google.com/macros/s/AKfycbz7Km4zIRGhtutibUBIXx93I9NKXgnXT__raR16VGJ5nVd3yOIhFoQHNIdFOhL3nN-8kw/exec';
+function call(fn,...a){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data}).catch(e=>{toast(e.message||'Network error');throw e})}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3500)}
+function go(v){V=v;draw();scrollTo(0,0)}
+function draw(){$('app').innerHTML=dls()+{dash,edit,hist,master,exp}[V]();if(V=='edit')refresh();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V))}
+function dls(){const o=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+ return o('dlP',act('PROJECTS').map(p=>p.name))+o('dlE',act('EMPLOYEES').map(e=>e.name))+o('dlN',NOTES)+
+ o('dlV',[...act('VEHICLES').map(v=>v.name+(v.reg?` (${v.reg})`:v.colour?` (${v.colour})`:'')),...ALT])}
+
+/* Dashboard */
+function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,f=d=>sc.find(s=>s.date==d),td=f(t),to=f(tm),last=sc.find(s=>s.date<=tm);
+ const st=td&&td.stats?JSON.parse(td.stats):{p:0,e:0,g:0},lv=D.LEAVE.filter(l=>l.from<=t&&l.to>=t).map(l=>l.name);
+ const tile=(a,b,fn,p)=>`<button class="tile${p?' p':''}" onclick="${fn}"><b>${a}</b><span>${b}</span></button>`;
+ return `<div class="card"><div style="color:var(--m);font-size:13px">Today</div><h2 style="margin:2px 0 10px">${fmtD(t)} &#x2013; ${day(t)}</h2>
+ <div class="grid">${[['Projects',st.p],['Employees',st.e],['Groups',st.g],['On leave',lv.length]].map(([l,n])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('')}</div>
+ ${lv.length?`<p style="margin:10px 0 0"><b>On leave today:</b> ${esc(lv.join(', '))}</p>`:''}</div>
+ <div class="tiles">${tile(to?'Open tomorrow':'Create tomorrow',fmtD(tm)+' '+day(tm),to?`openS('${to.id}')`:`newFor('${tm}')`,1)}
+ ${last&&!to?tile('Copy last to tomorrow','From '+fmtD(last.date),`dup('${last.id}','${tm}')`):''}
+ ${tile(td?'Open today':'Create today',fmtD(t)+' '+day(t),td?`openS('${td.id}')`:`newFor('${t}')`)}
+ ${tile('Share today',td&&td.pdfUrl?'PDF ready':'PDF / image',td?`expFor('${td.id}')`:`go('exp')`)}
+ ${tile('Annual leave','Add or update',`M.t='LEAVE';M.e={};go('master')`)}
+ ${tile('All schedules','Search by date',`go('hist')`)}</div>`}
+function addDay(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function newFor(d){S=blank();S.date=d;autoLeave();go('edit')}
+async function expFor(id){S=await call('getSchedule',id);go('exp')}
+/* Schedule editor */
+const grp=()=>({time:'08:00',projects:[],drop:'',pick:'',pe:'',sup:'',techs:[],vehicle:'',notes:''});
+const blank=()=>({date:today(),team:'B2',title:'',notes:'',groups:[grp()],leave:[]});
+function newSched(){S=blank();autoLeave();go('edit')}
+function autoLeave(){S.leave=[...new Set([...(S.leave||[]),...D.LEAVE.filter(l=>l.from<=S.date&&l.to>=S.date).map(l=>l.name)])]}
+function setG(i,k,v){S.groups[i][k]=v;refresh()}
+function addChip(i,k,id){const v=$(id).value.trim();if(!v)return;const a=i<0?S.leave:S.groups[i][k];if(!a.includes(v))a.push(v);draw()}
+function rmChip(i,k,j){(i<0?S.leave:S.groups[i][k]).splice(j,1);draw()}
+function chips(i,k){return `<div class="chips">${(i<0?S.leave:S.groups[i][k]).map((v,j)=>`<span>${esc(v)}<i onclick="rmChip(${i},'${k}',${j})">&#x2715;</i></span>`).join('')}</div>`}
+function mvG(i){const g=S.groups;[g[i-1],g[i]]=[g[i],g[i-1]];draw()}
+function cpG(i){S.groups.splice(i+1,0,JSON.parse(JSON.stringify(S.groups[i])));draw()}
+async function newProj(i){const n=$('in'+i+'p').value;if(!n.trim())return toast('Type the new project name in the search box first');D=await call('saveMaster','PROJECTS',{name:n.trim(),type:'PPM',active:'Yes'});S.groups[i].projects.push(n.trim());draw()}
+const gcard=(g,i)=>`<div class="card"><div class="li"><b>Assignment group ${i+1}</b><span>${i?`<button class="btn o" onclick="mvG(${i})">Move up</button>`:''}<button class="btn o" onclick="cpG(${i})">Copy</button><button class="btn d" onclick="S.groups.splice(${i},1);draw()">Remove</button></span></div>
+ <label>Time</label><input type="time" value="${g.time}" onchange="setG(${i},'time',this.value)">
+ <label>Projects (shared details below apply to all)</label>${chips(i,'projects')}<div class="row"><input id="in${i}p" list="dlP" placeholder="Search project"><button class="btn" onclick="addChip(${i},'projects','in${i}p')">Add</button></div><button class="btn o" onclick="newProj(${i})">Add new project to list</button>
+ <div class="grid">${[['drop','Drop off'],['pick','Pick up'],['pe','Project engineer'],['sup','Supervisor']].map(([k,l])=>`<div><label>${l}</label><input list="dlE" value="${esc(g[k])}" onchange="setG(${i},'${k}',this.value)"></div>`).join('')}</div>
+ <label>Technicians / engineers</label>${chips(i,'techs')}<div class="row"><input id="in${i}t" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(${i},'techs','in${i}t')">Add</button></div>
+ <label>Vehicle or transport</label><input list="dlV" value="${esc(g.vehicle)}" onchange="setG(${i},'vehicle',this.value)">
+ <label>Notes</label><input list="dlN" value="${esc(g.notes)}" onchange="setG(${i},'notes',this.value)"></div>`;
+function edit(){S=S||blank();S.team='B2';S.title='';var head='<div class="card"><b>B2 SCHEDULE</b><label>Date</label><input type="date" value="'+S.date+'" onchange="S.date=this.value;autoLeave();draw()"><p><b>'+fmtD(S.date)+' - '+day(S.date)+'</b> '+(S.status?'('+S.status+')':'')+'</p>';
+ return head+`
+ <label>General notes</label><textarea rows="2" onchange="S.notes=this.value">${esc(S.notes)}</textarea></div>
+ ${S.groups.map(gcard).join('')}<button class="btn" onclick="S.groups.push(grp());draw()">Add assignment group</button>
+ <div class="card" style="margin-top:12px"><b>Annual leave</b>${chips(-1,'leave')}<div class="row"><input id="inL" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(-1,'leave','inL')">Add</button></div></div>
+ <div class="card"><b>Checks</b><div id="wr"></div></div><div class="card"><b>Preview</b><div class="pv" id="pv"></div></div>
+ <div class="card"><button class="btn o" onclick="save()">Save draft</button><button class="btn" onclick="save().then(()=>go('exp'))">Save and export</button></div>`}
+function warnings(){const w=[],seen={},onL=new Set(S.leave);
+ S.groups.forEach((g,i)=>{const n='Group '+(i+1);
+  if(!g.projects.length)w.push(n+': no project added');if(!g.techs.length)w.push(n+': no technicians');
+  if(!g.time)w.push(n+': no time');if(!g.vehicle)w.push(n+': no vehicle or transport');
+  g.projects.forEach(p=>S.groups.some((h,j)=>j<i&&h.projects.includes(p))&&w.push(`${n}: "${p}" is already in another group`));
+  const keys=[...new Set([g.drop,g.pick,g.pe,g.sup,...g.techs].filter(Boolean))].map(p=>(onL.has(p)&&w.push(`${n}: ${p} is on annual leave`),'Employee '+p));
+  if(g.vehicle&&!ALT.includes(g.vehicle))keys.push('Vehicle '+g.vehicle);
+  keys.forEach(k=>{const id=k+'@'+g.time;if(seen[id]!=null)w.push(`${k} is in Group ${seen[id]+1} and Group ${i+1} at the same time`);else seen[id]=i})});
+ return w}
+function preview(){const R=[];S.groups.forEach((g,gi)=>(g.projects.length?g.projects:['']).forEach(p=>R.push({gi,v:[p,t12(g.time),g.drop,g.pick,g.pe,g.sup,g.techs.join(NL),g.vehicle,g.notes].map(x=>x||'')})));
+ const sp=R.map(()=>Array(9).fill(1));
+ for(let c=1;c<9;c++){let i=0;while(i<R.length){let j=i+1;while(j<R.length&&R[j].v[c]==R[i].v[c]&&(R[i].v[c]!==''||R[j].gi==R[i].gi)&&(c!=1||R[j].v[2]==R[i].v[2]))j++;sp[i][c]=j-i;for(let k=i+1;k<j;k++)sp[k][c]=0;i=j}}
+ const r=R.map((x,i)=>'<tr>'+x.v.map((v,c)=>sp[i][c]?`<td${c?` rowspan="${sp[i][c]}"`:' style="text-align:left"'}>${esc(v)}</td>`:'').join('')+'</tr>').join('');
+ return `<table><tr><td colspan=9 class="t"><b>B2 SCHEDULE</b></td></tr><tr><td colspan=9 class="d"><b>${fmtD(S.date)} &#x2013; ${day(S.date)}</b></td></tr>
+ <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${S.leave.length?`<tr><td colspan=9 style="background:#FFF2CC"><b>Annual Leave: ${esc(S.leave.join(', '))}</b></td></tr>`:''}</table>`}
+function refresh(){$('pv').innerHTML=preview();const w=warnings();$('wr').innerHTML=w.length?w.map(x=>`<div class="warn">&#x26a0; ${esc(x)}</div>`).join(''):'<p>No problems found.</p>';if(w.some(x=>x.includes('same time')))$('wr').innerHTML+='<button class="btn" onclick="combine()">Combine groups that share staff or vehicle</button>'}
+async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';D=await call('getInit');toast(S.pdfUrl||S.imgUrl?'Saved. Generate the PDF/image again to update them.':'Draft saved')}
+async function gen(f){const n=f=='pdf'?'PDF':'Excel';toast('Generating '+n+'...');const r=await call('generateFiles',S,f);Object.assign(S,r,{status:'Final'});D=await call('getInit');draw();toast(n+' ready')}
+function combine(){const out=[],ppl=x=>new Set([x.drop,x.pick,x.pe,x.sup,...x.techs,x.vehicle].filter(v=>v&&!ALT.includes(v)));
+ S.groups.forEach(g=>{const m=out.find(h=>h.time==g.time&&[...ppl(g)].some(p=>ppl(h).has(p)));
+  if(!m)return out.push(JSON.parse(JSON.stringify(g)));
+  m.projects=[...new Set([...m.projects,...g.projects])];m.techs=[...new Set([...m.techs,...g.techs])];
+  ['drop','pick','pe','sup','vehicle','notes'].forEach(k=>{if(g[k]&&!(m[k]||'').split(' / ').includes(g[k]))m[k]=m[k]?m[k]+' / '+g[k]:g[k]})});
+ S.groups=out;draw();toast('Groups combined')}
+async function pick(id){if(id){S=await call('getSchedule',id);draw()}}
+const dl=u=>{const p=String(u||'').split('/d/');return p.length>1?H+'drive.google.com/uc?export=download&id='+p[1].split('/')[0]:u};
+function links(){const a=[];
+ if(S.pdfUrl)a.push(`<a class="btn" href="${dl(S.pdfUrl)}" target="_blank">Download PDF</a><a class="btn o" href="${S.pdfUrl}" target="_blank">Open PDF</a>`);
+ if(S.imgUrl)a.push(`<a class="btn" href="${dl(S.imgUrl)}" target="_blank">Download image</a><a class="btn o" href="${S.imgUrl}" target="_blank">Open image</a>`);
+ const u=[S.pdfUrl&&'PDF: '+S.pdfUrl,S.imgUrl&&'Image: '+S.imgUrl].filter(Boolean).join(NL);
+ if(u)a.push(`<a class="btn o" target="_blank" href="${H}wa.me/?text=${encodeURIComponent(S.team+' Schedule '+fmtD(S.date)+' - '+day(S.date)+NL+u)}">Share on WhatsApp</a>`);
+ return a.join('')}
+async function genImg(){toast('Creating image...');try{
+ if(!window.html2canvas)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=H+'cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Could not load the image tool. Check your internet.'));document.head.appendChild(sc)});
+ const d=document.createElement('div');d.className='pv';d.style.cssText='position:fixed;left:-20000px;top:0;width:1400px;background:#fff;padding:20px';
+ d.innerHTML=preview();d.querySelector('table').style.width='100%';document.body.appendChild(d);
+ const c=await html2canvas(d,{scale:2,backgroundColor:'#ffffff'});d.remove();
+ const r=await call('saveImage',S,c.toDataURL('image/png').split(',')[1]);Object.assign(S,r);D=await call('getInit');draw();toast('Image ready')}catch(e){toast(e.message||'Image failed')}}
+function exp(){const o=D.SCHEDULES.map(s=>`<option value="${s.id}" ${S&&S.id==s.id?'selected':''}>${esc(s.team)} &#x2013; ${fmtD(s.date)} (${s.status})</option>`).join(''),w=S?warnings():[];
+ return `<div class="card"><label>Schedule</label><select onchange="pick(this.value)"><option value="">Choose a schedule</option>${o}</select></div>`+(S&&S.id?`<div class="card"><b>${esc(S.team)} &#x2013; ${fmtD(S.date)} &#x2013; ${day(S.date)}</b>
+ ${w.length?`<div class="warn">&#x26a0; ${w.length} warning(s). Open the schedule to review them.</div>`:''}<div class="pv">${preview()}</div></div>
+ <div class="card"><button class="btn o" onclick="go('edit')">Edit schedule</button><button class="btn" onclick="gen('pdf')">Generate PDF</button><button class="btn" onclick="genImg()">Generate image</button><div>${links()}</div></div>`:'<div class="card"><p>Choose a saved schedule to export.</p></div>')}
+
+/* History */
+async function openS(id){S=await call('getSchedule',id);go('edit')}
+async function dup(id,d){const s=await call('getSchedule',id);
+ S={...s,id:'',date:d||today(),status:'',pdfUrl:'',xlsUrl:'',leave:[]};autoLeave();go('edit');toast('Copied to today - change the date or anything else as needed')}
+function hist(){const l=D.SCHEDULES.filter(s=>(!HF.q||s.date==HF.q)&&(!HF.t||s.team==HF.t));
+ return `<div class="card"><label>Search by date</label><input type="date" value="${HF.q}" onchange="HF.q=this.value;draw()"></div>
+ <div class="card">${l.map(s=>`<div class="li"><span><b>${esc(s.team)}</b> ${fmtD(s.date)} <small>${s.status}</small></span><span><button class="btn o" onclick="openS('${s.id}')">Edit</button><button class="btn o" onclick="dup('${s.id}')">Duplicate</button>${s.pdfUrl?`<a class="btn" href="${s.pdfUrl}" target="_blank">PDF</a>`:''}</span></div>`).join('')||'<p>No schedules match this filter.</p>'}</div>`}
+
+/* Master data and leave */
+function fld(t,k){const v=M.e[k]||(k=='active'?'Yes':''),o=OPT[k+'_'+t]||OPT[k];
+ return `<label>${k}</label>`+(o?`<select id="m_${k}">${o.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select>`
+ :`<input id="m_${k}" value="${esc(v)}" ${k=='from'||k=='to'?'type="date"':''} ${t=='LEAVE'&&k=='name'?'list="dlE"':''}>`)}
+function master(){const t=M.t,f=F[t],rows=(D[t]||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(M.q.toLowerCase()));
+ return `<div class="card"><select onchange="M.t=this.value;M.e={};draw()">${Object.keys(F).map(k=>`<option ${k==t?'selected':''}>${k}</option>`).join('')}</select>
+ ${f.map(k=>fld(t,k)).join('')}<button class="btn" onclick="saveM()">${M.e.id||M.e.email?'Save changes':'Add'}</button><button class="btn o" onclick="M.e={};draw()">Clear</button></div>
+ <div class="card"><input placeholder="Search" value="${esc(M.q)}" onchange="M.q=this.value;draw()">${rows.map(r=>{const k=esc(r.id||r.email);
+ return `<div class="li"><span>${esc(f.map(x=>r[x]).filter(Boolean).join(', '))}</span><span><button class="btn o" onclick="editM('${k}')">Edit</button><button class="btn d" onclick="delM('${k}',this)">Delete</button></span></div>`}).join('')}</div>`}
+function editM(k){M.e={...D[M.t].find(r=>(r.id||r.email)==k)};draw()}
+async function saveM(){const o={...M.e};F[M.t].forEach(k=>o[k]=$('m_'+k).value.trim());D=await call('saveMaster',M.t,o);M.e={};toast('Saved');draw()}
+async function delM(k,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}D=await call('deleteMaster',M.t,k);draw()}
+
+call('getInit').then(d=>{D=d;go('dash')}).catch(e=>$('app').innerHTML='<div class="card">'+esc(e.message)+'</div>');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js');
+</script></body></html>
