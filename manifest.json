@@ -1,0 +1,16 @@
+{
+  "name": "Daily Schedule",
+  "short_name": "Daily Schedule",
+  "description": "Create and share the daily B2 team schedule",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1F4E9E",
+  "theme_color": "#1F4E9E",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
