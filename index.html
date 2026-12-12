@@ -63,6 +63,7 @@ function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,f=d=>sc.find(s=>s.
  ${last&&!to?tile('Copy last to tomorrow','From '+fmtD(last.date),`dup('${last.id}','${tm}')`):''}
  ${tile(td?'Open today':'Create today',fmtD(t)+' '+day(t),td?`openS('${td.id}')`:`newFor('${t}')`)}
  ${tile('Share today',td&&td.pdfUrl?'PDF ready':'PDF / image',td?`expFor('${td.id}')`:`go('exp')`)}
+ ${tile('New schedule','Any date',"newSched()")}
  ${tile('Annual leave','Add or update',`M.t='LEAVE';M.e={};go('master')`)}
  ${tile('All schedules','Search by date',`go('hist')`)}</div>`}
 function addDay(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
@@ -78,9 +79,9 @@ function addChip(i,k,id){const v=$(id).value.trim();if(!v)return;const a=i<0?S.l
 function rmChip(i,k,j){(i<0?S.leave:S.groups[i][k]).splice(j,1);draw()}
 function chips(i,k){return `<div class="chips">${(i<0?S.leave:S.groups[i][k]).map((v,j)=>`<span>${esc(v)}<i onclick="rmChip(${i},'${k}',${j})">&#x2715;</i></span>`).join('')}</div>`}
 function mvG(i){const g=S.groups;[g[i-1],g[i]]=[g[i],g[i-1]];draw()}
-function cpG(i){S.groups.splice(i+1,0,JSON.parse(JSON.stringify(S.groups[i])));draw()}
+function cpG(i,np){const c=JSON.parse(JSON.stringify(S.groups[i]));if(np)c.projects=[];S.groups.splice(i+1,0,c);draw();toast('Details copied. Now add the new project.');setTimeout(()=>{const e=$('in'+(i+1)+'p');if(e){e.scrollIntoView({block:'center'});e.focus()}},60)}
 async function newProj(i){const n=$('in'+i+'p').value;if(!n.trim())return toast('Type the new project name in the search box first');D=await call('saveMaster','PROJECTS',{name:n.trim(),type:'PPM',active:'Yes'});S.groups[i].projects.push(n.trim());draw()}
-const gcard=(g,i)=>`<div class="card"><div class="li"><b>Assignment group ${i+1}</b><span>${i?`<button class="btn o" onclick="mvG(${i})">Move up</button>`:''}<button class="btn o" onclick="cpG(${i})">Copy</button><button class="btn d" onclick="S.groups.splice(${i},1);draw()">Remove</button></span></div>
+const gcard=(g,i)=>`<div class="card"><div class="li"><b>Assignment group ${i+1}</b><span>${i?`<button class="btn o" onclick="mvG(${i})">Move up</button>`:''}<button class="btn o" onclick="cpG(${i},1)">Same team, new project</button><button class="btn d" onclick="S.groups.splice(${i},1);draw()">Remove</button></span></div>
  <label>Time</label><input type="time" value="${g.time}" onchange="setG(${i},'time',this.value)">
  <label>Projects (shared details below apply to all)</label>${chips(i,'projects')}<div class="row"><input id="in${i}p" list="dlP" placeholder="Search project"><button class="btn" onclick="addChip(${i},'projects','in${i}p')">Add</button></div><button class="btn o" onclick="newProj(${i})">Add new project to list</button>
  <div class="grid">${[['drop','Drop off'],['pick','Pick up'],['pe','Project engineer'],['sup','Supervisor']].map(([k,l])=>`<div><label>${l}</label><input list="dlE" value="${esc(g[k])}" onchange="setG(${i},'${k}',this.value)"></div>`).join('')}</div>
