@@ -23,7 +23,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b2);back
 .chips span{display:inline-block;background:var(--l);color:var(--b);border-radius:18px;padding:6px 12px;margin:3px;font-weight:500}.chips i{margin-left:8px;color:var(--r);font-style:normal;cursor:pointer}
 .row{display:flex;gap:8px}.row input{flex:1}.row .btn{margin:0}
 .warn{background:#fff6e8;border-left:4px solid #f59e0b;border-radius:8px;padding:9px;margin:5px 0;font-size:13px}
-.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef1f6}
+.li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef1f6}
 .pv{overflow-x:auto}.pv table{border-collapse:collapse;min-width:860px;font:11px Arial}.pv td,.pv th{border:1px solid #000;padding:5px;text-align:center;white-space:pre-line}
 .pv .t{background:var(--b);color:#fff;font-size:16px}.pv .d{background:#DCE6F5;font-size:13px}.pv th{background:var(--b);color:#fff}
 #toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#1b2333;color:#fff;padding:11px 18px;border-radius:12px;display:none;z-index:9;max-width:90%;text-align:center}
@@ -150,12 +150,13 @@ function exp(){const o=D.SCHEDULES.map(s=>`<option value="${s.id}" ${S&&S.id==s.
  <div class="card"><button class="btn o" onclick="go('edit')">Edit schedule</button><button class="btn" onclick="gen('pdf')">Generate PDF</button><button class="btn" onclick="genImg()">Generate image</button><div>${links()}</div></div>`:'<div class="card"><p>Choose a saved schedule to export.</p></div>')}
 
 /* History */
+async function delS(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.c='';b.textContent='Delete'},4000);return}D=await call('deleteSchedule',id);if(S&&S.id==id)S=null;toast('Schedule deleted');draw()}
 async function openS(id){S=await call('getSchedule',id);go('edit')}
 async function dup(id,d){const s=await call('getSchedule',id);let t=d||today();if(d&&exist(d)){toast('A schedule for this date already exists - opened it');return openS(exist(d).id)}while(!d&&exist(t))t=addDay(t,1);
  S={...s,id:'',date:t,status:'',pdfUrl:'',xlsUrl:'',leave:[]};autoLeave();go('edit');toast('Copied to today - change the date or anything else as needed')}
 function hist(){const l=D.SCHEDULES.filter(s=>(!HF.q||s.date==HF.q)&&(!HF.t||s.team==HF.t));
  return `<div class="card"><label>Search by date</label><input type="date" value="${HF.q}" onchange="HF.q=this.value;draw()"></div>
- <div class="card">${l.map(s=>`<div class="li"><span><b>${esc(s.team)}</b> ${fmtD(s.date)} <small>${s.status}</small></span><span><button class="btn o" onclick="openS('${s.id}')">Edit</button><button class="btn o" onclick="dup('${s.id}')">Duplicate</button>${s.pdfUrl?`<a class="btn" href="${s.pdfUrl}" target="_blank">PDF</a>`:''}</span></div>`).join('')||'<p>No schedules match this filter.</p>'}</div>`}
+ <div class="card">${l.map(s=>`<div class="li"><span><b>${esc(s.team)}</b> ${fmtD(s.date)} <small>${s.status}</small></span><span><button class="btn o" onclick="openS('${s.id}')">Edit</button><button class="btn o" onclick="dup('${s.id}')">Duplicate</button><button class="btn d" onclick="delS('${s.id}',this)">Delete</button>${s.pdfUrl?`<a class="btn" href="${s.pdfUrl}" target="_blank">PDF</a>`:''}</span></div>`).join('')||'<p>No schedules match this filter.</p>'}</div>`}
 
 /* Master data and leave */
 function fld(t,k){const v=M.e[k]||(k=='active'?'Yes':''),o=OPT[k+'_'+t]||OPT[k];
