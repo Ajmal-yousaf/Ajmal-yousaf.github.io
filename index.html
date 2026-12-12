@@ -1,31 +1,40 @@
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F4E9E"><title>Daily Schedule</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--b:#1F4E9E;--l:#EAF0FA;--t:#1b2333;--m:#5b667a;--r:#c62828}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 Roboto,system-ui,Arial;background:#f3f5f9;color:var(--t)}
-header{background:var(--b);color:#fff;padding:14px 16px;font-weight:700;position:sticky;top:0;z-index:5}
-main{padding:12px;max-width:900px;margin:auto;padding-bottom:84px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #dde}
-nav button{flex:1;border:0;background:none;padding:12px 0;font-size:13px;color:var(--m)}nav button.on{color:var(--b);font-weight:700}
-.card{background:#fff;border:1px solid #e1e6ef;border-radius:10px;padding:14px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:var(--l);border-radius:8px;padding:10px}.stat b{font-size:24px;color:var(--b);display:block}
-label{display:block;font-size:13px;color:var(--m);margin:8px 0 3px}
-input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6e4;border-radius:8px;font:inherit;background:#fff}
-.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:var(--b);color:#fff;font:600 14px inherit;margin:6px 6px 0 0;text-decoration:none}
-.btn.o{background:#fff;color:var(--b);border:1px solid var(--b)}.btn.d{background:var(--r)}
-.chips span{display:inline-block;background:var(--l);border-radius:16px;padding:5px 10px;margin:3px}.chips i{margin-left:8px;color:var(--r);font-style:normal;cursor:pointer}
+:root{--b:#1F4E9E;--b2:#2f6fd0;--l:#EAF0FA;--t:#1b2333;--m:#5b667a;--r:#c62828}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.45 Roboto,system-ui,Arial;background:linear-gradient(#eaf1fc,#f7f9fd) fixed;color:var(--t)}
+header{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff;padding:16px 18px;font-weight:700;font-size:19px;letter-spacing:.3px;position:sticky;top:0;z-index:5;box-shadow:0 3px 12px #1f4e9e55;border-radius:0 0 20px 20px}
+main{padding:14px;max-width:900px;margin:auto;padding-bottom:96px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -4px 16px #1f4e9e1f;border-radius:20px 20px 0 0;padding:4px 4px 6px}
+nav button{flex:1;border:0;background:none;padding:6px 0;font-size:11px;color:var(--m);border-radius:12px}
+nav button i{display:block;font-style:normal;font-size:21px;line-height:1.2}
+nav button.on{color:var(--b);font-weight:700;background:var(--l)}
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px #1f4e9e14}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:linear-gradient(135deg,#e6efff,#f4f8ff);border-radius:14px;padding:12px;font-size:13px;color:var(--m)}
+.stat b{font-size:26px;color:var(--b);display:block;line-height:1.1}
+h2{color:var(--b)}
+label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px;font-weight:500}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid #d5dcea;border-radius:12px;font:inherit;background:#fbfcfe}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b2);background:#fff;box-shadow:0 0 0 3px #2f6fd022}
+.btn{display:inline-block;border:0;border-radius:12px;padding:11px 16px;background:linear-gradient(135deg,var(--b),var(--b2));color:#fff;font:600 14px inherit;margin:8px 8px 0 0;text-decoration:none;box-shadow:0 3px 8px #1f4e9e33}
+.btn.o{background:#fff;color:var(--b);border:1.5px solid #bcd0f0;box-shadow:none}.btn.d{background:var(--r);box-shadow:none}
+.chips span{display:inline-block;background:var(--l);color:var(--b);border-radius:18px;padding:6px 12px;margin:3px;font-weight:500}.chips i{margin-left:8px;color:var(--r);font-style:normal;cursor:pointer}
 .row{display:flex;gap:8px}.row input{flex:1}.row .btn{margin:0}
-.warn{background:#fff4e5;border-left:4px solid #f59e0b;padding:8px;margin:4px 0;font-size:13px}
-.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+.warn{background:#fff6e8;border-left:4px solid #f59e0b;border-radius:8px;padding:9px;margin:5px 0;font-size:13px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef1f6}
 .pv{overflow-x:auto}.pv table{border-collapse:collapse;min-width:860px;font:11px Arial}.pv td,.pv th{border:1px solid #000;padding:5px;text-align:center;white-space:pre-line}
 .pv .t{background:var(--b);color:#fff;font-size:16px}.pv .d{background:#DCE6F5;font-size:13px}.pv th{background:var(--b);color:#fff}
-#toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{border:1px solid #dbe3f0;background:#fff;border-radius:10px;padding:16px 14px;text-align:left;font:inherit;color:var(--t);cursor:pointer}.tile b{display:block;color:var(--b);font-size:15px;margin-bottom:2px}.tile span{font-size:12px;color:var(--m)}.tile.p{background:var(--b);border-color:var(--b)}.tile.p b,.tile.p span{color:#fff}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#1b2333;color:#fff;padding:11px 18px;border-radius:12px;display:none;z-index:9;max-width:90%;text-align:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;gap:12px;align-items:center;border:0;background:#fff;border-radius:18px;padding:14px;text-align:left;font:inherit;color:var(--t);cursor:pointer;box-shadow:0 2px 12px #1f4e9e14}
+.tile i{width:42px;height:42px;border-radius:13px;background:var(--l);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;flex:none}
+.tile b{display:block;color:var(--b);font-size:14px;line-height:1.25}.tile span{font-size:12px;color:var(--m)}
+.tile.p{background:linear-gradient(135deg,var(--b),var(--b2));grid-column:1/-1;box-shadow:0 4px 14px #1f4e9e44}.tile.p i{background:#ffffff30}.tile.p b,.tile.p span{color:#fff}.tile.p b{font-size:16px}
 </style></head><body>
 <header>Daily Schedule</header><main id="app">Loading...</main>
-<nav><button data-v="dash" onclick="go('dash')">Home</button><button data-v="edit" onclick="newSched()">New</button>
-<button data-v="hist" onclick="go('hist')">History</button><button data-v="exp" onclick="go('exp')">Export</button><button onclick="M.t='LEAVE';M.e={};go('master')">Leave</button>
-<button data-v="master" onclick="go('master')">Data</button></nav><div id="toast"></div>
+<nav><button data-v="dash" onclick="go('dash')"><i>&#x1F3E0;</i>Home</button><button data-v="edit" onclick="newSched()"><i>&#x2795;</i>New</button><button data-v="hist" onclick="go('hist')"><i>&#x1F4C5;</i>History</button><button data-v="exp" onclick="go('exp')"><i>&#x1F4E4;</i>Export</button><button onclick="M.t='LEAVE';M.e={};go('master')"><i>&#x1F334;</i>Leave</button><button data-v="master" onclick="go('master')"><i>&#x1F5C2;</i>Data</button></nav><div id="toast"></div>
 <script>/* Shows any error on screen instead of hanging on Loading&#x2026; */
 window.onerror=function(m,src,l){var NL=String.fromCharCode(10),t=document.documentElement.outerHTML.split(NL),x=[];
 for(var i=Math.max(0,l-6);i<Math.min(t.length,l+3);i++)x.push((i+1)+': '+t[i].slice(0,220));
@@ -55,24 +64,26 @@ function dls(){const o=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="
 /* Dashboard */
 function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,f=d=>sc.find(s=>s.date==d),td=f(t),to=f(tm),last=sc.find(s=>s.date<=tm);
  const st=td&&td.stats?JSON.parse(td.stats):{p:0,e:0,g:0},lv=D.LEAVE.filter(l=>l.from<=t&&l.to>=t).map(l=>l.name);
- const tile=(a,b,fn,p)=>`<button class="tile${p?' p':''}" onclick="${fn}"><b>${a}</b><span>${b}</span></button>`;
- return `<div class="card"><div style="color:var(--m);font-size:13px">Today</div><h2 style="margin:2px 0 10px">${fmtD(t)} &#x2013; ${day(t)}</h2>
+ const tile=(ic,a,b,fn,p)=>`<button class="tile${p?' p':''}" onclick="${fn}"><i>${ic}</i><div><b>${a}</b><span>${b}</span></div></button>`;
+ return `<div class="card"><div style="color:var(--m);font-size:13px">Today</div><h2 style="margin:2px 0 12px">${fmtD(t)} &#x2013; ${day(t)}</h2>
  <div class="grid">${[['Projects',st.p],['Employees',st.e],['Groups',st.g],['On leave',lv.length]].map(([l,n])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('')}</div>
- ${lv.length?`<p style="margin:10px 0 0"><b>On leave today:</b> ${esc(lv.join(', '))}</p>`:''}</div>
- <div class="tiles">${tile(to?'Open tomorrow':'Create tomorrow',fmtD(tm)+' '+day(tm),to?`openS('${to.id}')`:`newFor('${tm}')`,1)}
- ${last&&!to?tile('Copy last to tomorrow','From '+fmtD(last.date),`dup('${last.id}','${tm}')`):''}
- ${tile(td?'Open today':'Create today',fmtD(t)+' '+day(t),td?`openS('${td.id}')`:`newFor('${t}')`)}
- ${tile('Share today',td&&td.pdfUrl?'PDF ready':'PDF / image',td?`expFor('${td.id}')`:`go('exp')`)}
- ${tile('New schedule','Any date',"newSched()")}
- ${tile('Annual leave','Add or update',`M.t='LEAVE';M.e={};go('master')`)}
- ${tile('All schedules','Search by date',`go('hist')`)}</div>`}
+ ${lv.length?`<p style="margin:12px 0 0"><b>On leave today:</b> ${esc(lv.join(', '))}</p>`:''}</div>
+ <div class="tiles">${tile('&#x1F4DD;',to?'Open tomorrow':'Create tomorrow',fmtD(tm)+' '+day(tm),to?`openS('${to.id}')`:`newFor('${tm}')`,1)}
+ ${last&&!to?tile('&#x1F4CB;','Copy last to tomorrow','From '+fmtD(last.date),`dup('${last.id}','${tm}')`):''}
+ ${tile('&#x1F4C5;',td?'Open today':'Create today',fmtD(t),td?`openS('${td.id}')`:`newFor('${t}')`)}
+ ${tile('&#x2795;','New schedule','Pick any date',`newSched()`)}
+ ${tile('&#x1F4E4;','Share today',td&&td.pdfUrl?'PDF ready':'PDF / image',td?`expFor('${td.id}')`:`go('exp')`)}
+ ${tile('&#x1F334;','Annual leave','Add or update',`M.t='LEAVE';M.e={};go('master')`)}
+ ${tile('&#x1F50E;','All schedules','Search by date',`go('hist')`)}</div>`}
 function addDay(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
-function newFor(d){S=blank();S.date=d;autoLeave();go('edit')}
+function newFor(d){const e=exist(d);if(e){toast('A schedule for this date already exists - opened it');return openS(e.id)}S=blank();S.date=d;autoLeave();go('edit')}
+async function chDate(v){const e=exist(v);if(e&&e.id!=S.id){S=await call('getSchedule',e.id);toast('A schedule for this date already exists - opened it');return go('edit')}S.date=v;autoLeave();draw()}
 async function expFor(id){S=await call('getSchedule',id);go('exp')}
 /* Schedule editor */
 const grp=()=>({time:'08:00',projects:[],drop:'',pick:'',pe:'',sup:'',techs:[],vehicle:'',notes:''});
 const blank=()=>({date:today(),team:'B2',title:'',notes:'',groups:[grp()],leave:[]});
-function newSched(){S=blank();autoLeave();go('edit')}
+const exist=d=>D.SCHEDULES.find(s=>s.date==d);
+function newSched(){newFor(today())}
 function autoLeave(){S.leave=[...new Set([...(S.leave||[]),...D.LEAVE.filter(l=>l.from<=S.date&&l.to>=S.date).map(l=>l.name)])]}
 function setG(i,k,v){S.groups[i][k]=v;refresh()}
 function addChip(i,k,id){const v=$(id).value.trim();if(!v)return;const a=i<0?S.leave:S.groups[i][k];if(!a.includes(v))a.push(v);draw()}
@@ -88,7 +99,7 @@ const gcard=(g,i)=>`<div class="card"><div class="li"><b>Assignment group ${i+1}
  <label>Technicians / engineers</label>${chips(i,'techs')}<div class="row"><input id="in${i}t" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(${i},'techs','in${i}t')">Add</button></div>
  <label>Vehicle or transport</label><input list="dlV" value="${esc(g.vehicle)}" onchange="setG(${i},'vehicle',this.value)">
  <label>Notes</label><input list="dlN" value="${esc(g.notes)}" onchange="setG(${i},'notes',this.value)"></div>`;
-function edit(){S=S||blank();S.team='B2';S.title='';var head='<div class="card"><b>B2 SCHEDULE</b><label>Date</label><input type="date" value="'+S.date+'" onchange="S.date=this.value;autoLeave();draw()"><p><b>'+fmtD(S.date)+' - '+day(S.date)+'</b> '+(S.status?'('+S.status+')':'')+'</p>';
+function edit(){S=S||blank();S.team='B2';S.title='';var head='<div class="card"><b>B2 SCHEDULE</b><label>Date</label><input type="date" value="'+S.date+'" onchange="chDate(this.value)"><p><b>'+fmtD(S.date)+' - '+day(S.date)+'</b> '+(S.status?'('+S.status+')':'')+'</p>';
  return head+`
  <label>General notes</label><textarea rows="2" onchange="S.notes=this.value">${esc(S.notes)}</textarea></div>
  ${S.groups.map(gcard).join('')}<button class="btn" onclick="S.groups.push(grp());draw()">Add assignment group</button>
@@ -140,8 +151,8 @@ function exp(){const o=D.SCHEDULES.map(s=>`<option value="${s.id}" ${S&&S.id==s.
 
 /* History */
 async function openS(id){S=await call('getSchedule',id);go('edit')}
-async function dup(id,d){const s=await call('getSchedule',id);
- S={...s,id:'',date:d||today(),status:'',pdfUrl:'',xlsUrl:'',leave:[]};autoLeave();go('edit');toast('Copied to today - change the date or anything else as needed')}
+async function dup(id,d){const s=await call('getSchedule',id);let t=d||today();if(d&&exist(d)){toast('A schedule for this date already exists - opened it');return openS(exist(d).id)}while(!d&&exist(t))t=addDay(t,1);
+ S={...s,id:'',date:t,status:'',pdfUrl:'',xlsUrl:'',leave:[]};autoLeave();go('edit');toast('Copied to today - change the date or anything else as needed')}
 function hist(){const l=D.SCHEDULES.filter(s=>(!HF.q||s.date==HF.q)&&(!HF.t||s.team==HF.t));
  return `<div class="card"><label>Search by date</label><input type="date" value="${HF.q}" onchange="HF.q=this.value;draw()"></div>
  <div class="card">${l.map(s=>`<div class="li"><span><b>${esc(s.team)}</b> ${fmtD(s.date)} <small>${s.status}</small></span><span><button class="btn o" onclick="openS('${s.id}')">Edit</button><button class="btn o" onclick="dup('${s.id}')">Duplicate</button>${s.pdfUrl?`<a class="btn" href="${s.pdfUrl}" target="_blank">PDF</a>`:''}</span></div>`).join('')||'<p>No schedules match this filter.</p>'}</div>`}
