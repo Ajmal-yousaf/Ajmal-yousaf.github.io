@@ -46,8 +46,8 @@ setTimeout(function(){var a=document.getElementById('app');if(a.textContent.trim
 const NL=String.fromCharCode(10),H='https:'+'/'+'/';let D,S,V='dash',M={t:'PROJECTS',e:{},q:'',f:0},HF={q:'',t:''};
 const ALT=['By Bus','By Taxi','Own Transportation','Other'],NOTES=['Need PPE','Material required','Special access required','Client approval required'];
 const COLS=['PROJECT','TIME','DROP OFF','PICK UP','PROJECT ENGINEER','SUPERVISOR','TECHNICIAN/ENGINEER','VEHICLE DETAILS','NOTES'];
-const F={PROJECTS:['name','location','category','type','active'],EMPLOYEES:['name','category','designation','team','active'],VEHICLES:['name','reg','colour','type','active'],LEAVE:['name','from','to','remarks'],USERS:['email','role']};
-const OPT={type_PROJECTS:['PPM','Fault Call','Additional Work','Other'],category_EMPLOYEES:['Project Engineer','Supervisor','Technician','Engineer','Other'],active:['Yes','No'],role:['admin','editor','viewer']};
+const F={PROJECTS:['name','location','category','type','active'],EMPLOYEES:['name','category','designation','team','active'],VEHICLES:['name','reg','colour','type','active'],LEAVE:['name','type','from','to','remarks'],USERS:['email','role']};
+const OPT={type_LEAVE:['Annual Leave','Normal Leave'],type_PROJECTS:['PPM','Fault Call','Additional Work','Other'],category_EMPLOYEES:['Project Engineer','Supervisor','Technician','Engineer','Other'],active:['Yes','No'],role:['admin','editor','viewer']};
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const act=t=>(D[t]||[]).filter(x=>x.active!='No');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -64,7 +64,7 @@ function dls(){const o=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="
 
 /* Dashboard */
 function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,last=sc.find(s=>s.date<=tm),st0=exist(t),
- st=st0&&st0.stats?JSON.parse(st0.stats):{p:0,e:0,g:0},lv=D.LEAVE.filter(l=>l.from<=t&&l.to>=t).map(l=>l.name);
+ st=st0&&st0.stats?JSON.parse(st0.stats):{p:0,e:0,g:0},lv=D.LEAVE.filter(l=>l.from<=t&&l.to>=t).map(l=>l.name+(l.type=='Normal Leave'?' (normal)':''));
  const plan=(title,d,hi)=>{const s=exist(d);return `<div class="card${hi?' hi':''}"><div class="li" style="border:0;padding:0 0 6px"><b>${title}</b><small>${fmtD(d)} &#x2013; ${day(d)}</small></div>
  <div id="b_${d}">${s?'<p>Loading...</p>':'<p style="color:var(--m)">No schedule prepared yet.</p>'}</div>
  ${s?`<button class="btn" onclick="openS('${s.id}')">Open / edit</button><button class="btn o" onclick="expFor('${s.id}')">PDF / share</button>`
@@ -86,14 +86,17 @@ async function chDate(v){const e=exist(v);if(e&&e.id!=S.id){S=await call('getSch
 async function expFor(id){S=await call('getSchedule',id);go('exp')}
 /* Schedule editor */
 const grp=()=>({time:'08:00',projects:[],drop:'',pick:'',pe:'',sup:'',techs:[],vehicle:'',notes:''});
-const blank=()=>({date:today(),team:'B2',title:'',notes:'',groups:[grp()],leave:[]});
+const blank=()=>({date:today(),team:'B2',title:'',notes:'',groups:[grp()],leave:[],nleave:[]});
 const exist=d=>D.SCHEDULES.find(s=>s.date==d);
 function newSched(){newFor(today())}
-function autoLeave(){S.leave=[...new Set([...(S.leave||[]),...D.LEAVE.filter(l=>l.from<=S.date&&l.to>=S.date).map(l=>l.name)])]}
+function autoLeave(){const on=D.LEAVE.filter(l=>l.from<=S.date&&l.to>=S.date),u=a=>[...new Set(a)];
+ S.leave=u([...(S.leave||[]),...on.filter(l=>l.type!='Normal Leave').map(l=>l.name)]);
+ S.nleave=u([...(S.nleave||[]),...on.filter(l=>l.type=='Normal Leave').map(l=>l.name)])}
+const LA=(i,k)=>i==-1?S.leave:i==-2?(S.nleave=S.nleave||[]):S.groups[i][k];
 function setG(i,k,v){S.groups[i][k]=v;refresh()}
-function addChip(i,k,id){const v=$(id).value.trim();if(!v)return;const a=i<0?S.leave:S.groups[i][k];if(!a.includes(v))a.push(v);draw()}
-function rmChip(i,k,j){(i<0?S.leave:S.groups[i][k]).splice(j,1);draw()}
-function chips(i,k){return `<div class="chips">${(i<0?S.leave:S.groups[i][k]).map((v,j)=>`<span>${esc(v)}<i onclick="rmChip(${i},'${k}',${j})">&#x2715;</i></span>`).join('')}</div>`}
+function addChip(i,k,id){const v=$(id).value.trim();if(!v)return;const a=LA(i,k);if(!a.includes(v))a.push(v);draw()}
+function rmChip(i,k,j){LA(i,k).splice(j,1);draw()}
+function chips(i,k){return `<div class="chips">${LA(i,k).map((v,j)=>`<span>${esc(v)}<i onclick="rmChip(${i},'${k}',${j})">&#x2715;</i></span>`).join('')}</div>`}
 function mvG(i){const g=S.groups;[g[i-1],g[i]]=[g[i],g[i-1]];draw()}
 function cpG(i,np){const c=JSON.parse(JSON.stringify(S.groups[i]));if(np)c.projects=[];S.groups.splice(i+1,0,c);draw();toast('Details copied. Now add the new project.');setTimeout(()=>{const e=$('in'+(i+1)+'p');if(e){e.scrollIntoView({block:'center'});e.focus()}},60)}
 async function newProj(i){const n=$('in'+i+'p').value;if(!n.trim())return toast('Type the new project name in the search box first');D=await call('saveMaster','PROJECTS',{name:n.trim(),type:'PPM',active:'Yes'});S.groups[i].projects.push(n.trim());draw()}
@@ -108,15 +111,16 @@ function edit(){S=S||blank();S.team='B2';S.title='';var head='<div class="card">
  return head+`
  <label>General notes</label><textarea rows="2" onchange="S.notes=this.value">${esc(S.notes)}</textarea></div>
  ${S.groups.map(gcard).join('')}<button class="btn" onclick="S.groups.push(grp());draw()">Add assignment group</button>
- <div class="card" style="margin-top:12px"><b>Annual leave</b>${chips(-1,'leave')}<div class="row"><input id="inL" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(-1,'leave','inL')">Add</button></div></div>
+ <div class="card" style="margin-top:12px"><b>Annual leave</b>${chips(-1,'leave')}<div class="row"><input id="inL" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(-1,'leave','inL')">Add</button></div>
+ <div style="height:12px"></div><b>Normal leave</b>${chips(-2,'leave')}<div class="row"><input id="inN" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(-2,'leave','inN')">Add</button></div></div>
  <div class="card"><b>Checks</b><div id="wr"></div></div><div class="card"><b>Preview</b><div class="pv" id="pv"></div></div>
  <div class="card"><button class="btn o" onclick="save()">Save draft</button><button class="btn" onclick="save().then(()=>go('exp'))">Save and export</button></div>`}
-function warnings(){const w=[],seen={},onL=new Set(S.leave);
+function warnings(){const w=[],seen={},onL=new Set([...S.leave,...(S.nleave||[])]);
  S.groups.forEach((g,i)=>{const n='Group '+(i+1);
   if(!g.projects.length)w.push(n+': no project added');if(!g.techs.length)w.push(n+': no technicians');
   if(!g.time)w.push(n+': no time');if(!g.vehicle)w.push(n+': no vehicle or transport');
   g.projects.forEach(p=>S.groups.some((h,j)=>j<i&&h.projects.includes(p))&&w.push(`${n}: "${p}" is already in another group`));
-  const keys=[...new Set([g.drop,g.pick,g.pe,g.sup,...g.techs].filter(Boolean))].map(p=>(onL.has(p)&&w.push(`${n}: ${p} is on annual leave`),'Employee '+p));
+  const keys=[...new Set([g.drop,g.pick,g.pe,g.sup,...g.techs].filter(Boolean))].map(p=>(onL.has(p)&&w.push(`${n}: ${p} is on leave`),'Employee '+p));
   if(g.vehicle&&!ALT.includes(g.vehicle))keys.push('Vehicle '+g.vehicle);
   keys.forEach(k=>{const id=k+'@'+g.time;if(seen[id]!=null)w.push(`${k} is in Group ${seen[id]+1} and Group ${i+1} at the same time`);else seen[id]=i})});
  return w}
@@ -125,7 +129,7 @@ function preview(){const R=[];S.groups.forEach((g,gi)=>(g.projects.length?g.proj
  for(let c=1;c<9;c++){let i=0;while(i<R.length){let j=i+1;while(j<R.length&&R[j].v[c]==R[i].v[c]&&(R[i].v[c]!==''||R[j].gi==R[i].gi)&&(c!=1||R[j].v[2]==R[i].v[2]))j++;sp[i][c]=j-i;for(let k=i+1;k<j;k++)sp[k][c]=0;i=j}}
  const r=R.map((x,i)=>'<tr>'+x.v.map((v,c)=>sp[i][c]?`<td${c?` rowspan="${sp[i][c]}"`:' style="text-align:left"'}>${esc(v)}</td>`:'').join('')+'</tr>').join('');
  return `<table><tr><td colspan=9 class="t"><b>B2 SCHEDULE</b></td></tr><tr><td colspan=9 class="d"><b>${fmtD(S.date)} &#x2013; ${day(S.date)}</b></td></tr>
- <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${S.leave.length?`<tr><td colspan=9 style="background:#FFF2CC"><b>Annual Leave: ${esc(S.leave.join(', '))}</b></td></tr>`:''}</table>`}
+ <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${[['Annual Leave',S.leave],['Leave',S.nleave||[]]].filter(x=>x[1].length).map(x=>`<tr><td colspan=9 style="background:#FFF2CC"><b>${x[0]}: ${esc(x[1].join(', '))}</b></td></tr>`).join('')}</table>`}
 function refresh(){$('pv').innerHTML=preview();const w=warnings();$('wr').innerHTML=w.length?w.map(x=>`<div class="warn">&#x26a0; ${esc(x)}</div>`).join(''):'<p>No problems found.</p>';if(w.some(x=>x.includes('same time')))$('wr').innerHTML+='<button class="btn" onclick="combine()">Combine groups that share staff or vehicle</button>'}
 async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';D=await call('getInit');toast(S.pdfUrl||S.imgUrl?'Saved. Generate the PDF/image again to update them.':'Draft saved')}
 async function gen(f){const n=f=='pdf'?'PDF':'Excel';toast('Generating '+n+'...');const r=await call('generateFiles',S,f);Object.assign(S,r,{status:'Final'});D=await call('getInit');draw();toast(n+' ready')}
@@ -158,7 +162,7 @@ function exp(){const o=D.SCHEDULES.map(s=>`<option value="${s.id}" ${S&&S.id==s.
 async function delS(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.c='';b.textContent='Delete'},4000);return}D=await call('deleteSchedule',id);if(S&&S.id==id)S=null;toast('Schedule deleted');draw()}
 async function openS(id){S=await call('getSchedule',id);go('edit')}
 async function dup(id,d){const s=await call('getSchedule',id);let t=d||today();if(d&&exist(d)){toast('A schedule for this date already exists - opened it');return openS(exist(d).id)}while(!d&&exist(t))t=addDay(t,1);
- S={...s,id:'',date:t,status:'',pdfUrl:'',xlsUrl:'',leave:[]};autoLeave();go('edit');toast('Copied to today - change the date or anything else as needed')}
+ S={...s,id:'',date:t,status:'',pdfUrl:'',xlsUrl:'',leave:[],nleave:[]};autoLeave();go('edit');toast('Copied to today - change the date or anything else as needed')}
 function hist(){const l=D.SCHEDULES.filter(s=>(!HF.q||s.date==HF.q)&&(!HF.t||s.team==HF.t));
  return `<div class="card"><label>Search by date</label><input type="date" value="${HF.q}" onchange="HF.q=this.value;draw()"></div>
  <div class="card">${l.map(s=>`<div class="li"><span><b>${esc(s.team)}</b> ${fmtD(s.date)} <small>${s.status}</small></span><span><button class="btn o" onclick="openS('${s.id}')">Edit</button><button class="btn o" onclick="dup('${s.id}')">Duplicate</button><button class="btn d" onclick="delS('${s.id}',this)">Delete</button>${s.pdfUrl?`<a class="btn" href="${s.pdfUrl}" target="_blank">PDF</a>`:''}</span></div>`).join('')||'<p>No schedules match this filter.</p>'}</div>`}
@@ -168,7 +172,7 @@ function fld(t,k){const v=M.e[k]||(k=='active'?'Yes':''),o=OPT[k+'_'+t]||OPT[k];
  return `<label>${k}</label>`+(o?`<select id="m_${k}">${o.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select>`
  :`<input id="m_${k}" value="${esc(v)}" ${k=='from'||k=='to'?'type="date"':''} ${t=='LEAVE'&&k=='name'?'list="dlE"':''}>`)}
 const LBL={PROJECTS:'Projects',EMPLOYEES:'Staff',VEHICLES:'Vehicles',LEAVE:'Leave'};
-function sub(t,r){if(t=='LEAVE')return fmtD(r.from)+' to '+fmtD(r.to)+(r.remarks?' - '+r.remarks:'');
+function sub(t,r){if(t=='LEAVE')return (r.type||'Annual Leave')+': '+fmtD(r.from)+' to '+fmtD(r.to)+(r.remarks?' - '+r.remarks:'');
  return F[t].slice(1).map(x=>x=='active'?(r[x]=='No'?'Inactive':''):r[x]).filter(Boolean).join(' - ')}
 function master(){const t=M.t,f=F[t],q=M.q.toLowerCase(),rows=(D[t]||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(q));
  const pills=Object.keys(LBL).map(k=>`<button class="pill${k==t?' on':''}" onclick="M.t='${k}';M.e={};M.f=0;M.q='';draw()">${LBL[k]} (${(D[k]||[]).length})</button>`).join('');
