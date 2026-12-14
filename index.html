@@ -35,7 +35,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b2);back
 .pills{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.pill{flex:none;border:0;border-radius:20px;padding:10px 16px;background:#fff;color:var(--b);font:600 14px inherit;box-shadow:0 2px 8px #1f4e9e14}.pill.on{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff}.card.hi{border-left:5px solid var(--b2)}small{color:var(--m)}
 </style></head><body>
 <header>Daily Schedule</header><main id="app">Loading...</main>
-<nav><button data-v="dash" onclick="go('dash')"><i>&#x1F3E0;</i>Home</button><button data-v="edit" onclick="newSched()"><i>&#x2795;</i>New</button><button data-v="hist" onclick="go('hist')"><i>&#x1F4C5;</i>History</button><button data-v="exp" onclick="go('exp')"><i>&#x1F4E4;</i>Export</button><button data-l="1" onclick="M.t='LEAVE';M.e={};M.f=0;go('master')"><i>&#x1F334;</i>Leave</button><button data-v="master" onclick="if(M.t=='LEAVE')M.t='PROJECTS';M.f=0;go('master')"><i>&#x1F5C2;</i>Data</button></nav><div id="toast"></div>
+<nav><button data-v="dash" onclick="go('dash')"><i>&#x1F3E0;</i>Home</button><button data-v="hist" onclick="go('hist')"><i>&#x1F4C5;</i>History</button><button data-v="exp" onclick="go('exp')"><i>&#x1F4E4;</i>Export</button><button data-v="master" onclick="M.f=0;go('master')"><i>&#x1F5C2;</i>Data</button></nav><div id="toast"></div>
 <script>/* Shows any error on screen instead of hanging on Loading&#x2026; */
 window.onerror=function(m,src,l){var NL=String.fromCharCode(10),t=document.documentElement.outerHTML.split(NL),x=[];
 for(var i=Math.max(0,l-6);i<Math.min(t.length,l+3);i++)x.push((i+1)+': '+t[i].slice(0,220));
