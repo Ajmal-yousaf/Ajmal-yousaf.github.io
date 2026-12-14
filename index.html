@@ -32,9 +32,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b2);back
 .tile i{width:42px;height:42px;border-radius:13px;background:var(--l);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;flex:none}
 .tile b{display:block;color:var(--b);font-size:14px;line-height:1.25}.tile span{font-size:12px;color:var(--m)}
 .tile.p{background:linear-gradient(135deg,var(--b),var(--b2));grid-column:1/-1;box-shadow:0 4px 14px #1f4e9e44}.tile.p i{background:#ffffff30}.tile.p b,.tile.p span{color:#fff}.tile.p b{font-size:16px}
+.pills{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.pill{flex:none;border:0;border-radius:20px;padding:10px 16px;background:#fff;color:var(--b);font:600 14px inherit;box-shadow:0 2px 8px #1f4e9e14}.pill.on{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff}.card.hi{border-left:5px solid var(--b2)}small{color:var(--m)}
 </style></head><body>
 <header>Daily Schedule</header><main id="app">Loading...</main>
-<nav><button data-v="dash" onclick="go('dash')"><i>&#x1F3E0;</i>Home</button><button data-v="edit" onclick="newSched()"><i>&#x2795;</i>New</button><button data-v="hist" onclick="go('hist')"><i>&#x1F4C5;</i>History</button><button data-v="exp" onclick="go('exp')"><i>&#x1F4E4;</i>Export</button><button onclick="M.t='LEAVE';M.e={};go('master')"><i>&#x1F334;</i>Leave</button><button data-v="master" onclick="go('master')"><i>&#x1F5C2;</i>Data</button></nav><div id="toast"></div>
+<nav><button data-v="dash" onclick="go('dash')"><i>&#x1F3E0;</i>Home</button><button data-v="edit" onclick="newSched()"><i>&#x2795;</i>New</button><button data-v="hist" onclick="go('hist')"><i>&#x1F4C5;</i>History</button><button data-v="exp" onclick="go('exp')"><i>&#x1F4E4;</i>Export</button><button data-l="1" onclick="M.t='LEAVE';M.e={};M.f=0;go('master')"><i>&#x1F334;</i>Leave</button><button data-v="master" onclick="if(M.t=='LEAVE')M.t='PROJECTS';M.f=0;go('master')"><i>&#x1F5C2;</i>Data</button></nav><div id="toast"></div>
 <script>/* Shows any error on screen instead of hanging on Loading&#x2026; */
 window.onerror=function(m,src,l){var NL=String.fromCharCode(10),t=document.documentElement.outerHTML.split(NL),x=[];
 for(var i=Math.max(0,l-6);i<Math.min(t.length,l+3);i++)x.push((i+1)+': '+t[i].slice(0,220));
@@ -42,7 +43,7 @@ var a=document.getElementById('app');a.innerHTML='<div class="card"><b>Error: '+
 setTimeout(function(){var a=document.getElementById('app');if(a.textContent.trim()=='Loading...')a.innerHTML='<div class="card">Still loading after 25 seconds. The server did not answer. Check your internet and reopen the app.</div>'},25000);
 </script>
 <script>
-const NL=String.fromCharCode(10),H='https:'+'/'+'/';let D,S,V='dash',M={t:'PROJECTS',e:{},q:''},HF={q:'',t:''};
+const NL=String.fromCharCode(10),H='https:'+'/'+'/';let D,S,V='dash',M={t:'PROJECTS',e:{},q:'',f:0},HF={q:'',t:''};
 const ALT=['By Bus','By Taxi','Own Transportation','Other'],NOTES=['Need PPE','Material required','Special access required','Client approval required'];
 const COLS=['PROJECT','TIME','DROP OFF','PICK UP','PROJECT ENGINEER','SUPERVISOR','TECHNICIAN/ENGINEER','VEHICLE DETAILS','NOTES'];
 const F={PROJECTS:['name','location','category','type','active'],EMPLOYEES:['name','category','designation','team','active'],VEHICLES:['name','reg','colour','type','active'],LEAVE:['name','from','to','remarks'],USERS:['email','role']};
@@ -56,25 +57,29 @@ const API_URL='https://script.google.com/macros/s/AKfycbz7Km4zIRGhtutibUBIXx93I9
 function call(fn,...a){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data}).catch(e=>{toast(e.message||'Network error');throw e})}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3500)}
 function go(v){V=v;draw();scrollTo(0,0)}
-function draw(){$('app').innerHTML=dls()+{dash,edit,hist,master,exp}[V]();if(V=='edit')refresh();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V))}
+function draw(){$('app').innerHTML=dls()+{dash,edit,hist,master,exp}[V]();if(V=='edit')refresh();if(V=='dash')loadBrief();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',V=='master'&&M.t=='LEAVE'?!!b.dataset.l:b.dataset.v==V))}
 function dls(){const o=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  return o('dlP',act('PROJECTS').map(p=>p.name))+o('dlE',act('EMPLOYEES').map(e=>e.name))+o('dlN',NOTES)+
  o('dlV',[...act('VEHICLES').map(v=>v.name+(v.reg?` (${v.reg})`:v.colour?` (${v.colour})`:'')),...ALT])}
 
 /* Dashboard */
-function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,f=d=>sc.find(s=>s.date==d),td=f(t),to=f(tm),last=sc.find(s=>s.date<=tm);
- const st=td&&td.stats?JSON.parse(td.stats):{p:0,e:0,g:0},lv=D.LEAVE.filter(l=>l.from<=t&&l.to>=t).map(l=>l.name);
- const tile=(ic,a,b,fn,p)=>`<button class="tile${p?' p':''}" onclick="${fn}"><i>${ic}</i><div><b>${a}</b><span>${b}</span></div></button>`;
+function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,last=sc.find(s=>s.date<=tm),st0=exist(t),
+ st=st0&&st0.stats?JSON.parse(st0.stats):{p:0,e:0,g:0},lv=D.LEAVE.filter(l=>l.from<=t&&l.to>=t).map(l=>l.name);
+ const plan=(title,d,hi)=>{const s=exist(d);return `<div class="card${hi?' hi':''}"><div class="li" style="border:0;padding:0 0 6px"><b>${title}</b><small>${fmtD(d)} &#x2013; ${day(d)}</small></div>
+ <div id="b_${d}">${s?'<p>Loading...</p>':'<p style="color:var(--m)">No schedule prepared yet.</p>'}</div>
+ ${s?`<button class="btn" onclick="openS('${s.id}')">Open / edit</button><button class="btn o" onclick="expFor('${s.id}')">PDF / share</button>`
+ :`<button class="btn" onclick="newFor('${d}')">Create schedule</button>${last?`<button class="btn o" onclick="dup('${last.id}','${d}')">Copy last schedule</button>`:''}`}</div>`};
+ const tile=(ic,a,b,fn)=>`<button class="tile" onclick="${fn}"><i>${ic}</i><div><b>${a}</b><span>${b}</span></div></button>`;
  return `<div class="card"><div style="color:var(--m);font-size:13px">Today</div><h2 style="margin:2px 0 12px">${fmtD(t)} &#x2013; ${day(t)}</h2>
  <div class="grid">${[['Projects',st.p],['Employees',st.e],['Groups',st.g],['On leave',lv.length]].map(([l,n])=>`<div class="stat"><b>${n}</b>${l}</div>`).join('')}</div>
  ${lv.length?`<p style="margin:12px 0 0"><b>On leave today:</b> ${esc(lv.join(', '))}</p>`:''}</div>
- <div class="tiles">${tile('&#x1F4DD;',to?'Open tomorrow':'Create tomorrow',fmtD(tm)+' '+day(tm),to?`openS('${to.id}')`:`newFor('${tm}')`,1)}
- ${last&&!to?tile('&#x1F4CB;','Copy last to tomorrow','From '+fmtD(last.date),`dup('${last.id}','${tm}')`):''}
- ${tile('&#x1F4C5;',td?'Open today':'Create today',fmtD(t),td?`openS('${td.id}')`:`newFor('${t}')`)}
- ${tile('&#x2795;','New schedule','Pick any date',`newSched()`)}
- ${tile('&#x1F4E4;','Share today',td&&td.pdfUrl?'PDF ready':'PDF / image',td?`expFor('${td.id}')`:`go('exp')`)}
- ${tile('&#x1F334;','Annual leave','Add or update',`M.t='LEAVE';M.e={};go('master')`)}
- ${tile('&#x1F50E;','All schedules','Search by date',`go('hist')`)}</div>`}
+ ${plan('Tomorrow',tm,1)}${plan('Today',t,0)}
+ <div class="tiles">${tile('&#x2795;','New schedule','Pick any date','newSched()')}${tile('&#x1F334;','Annual leave','Add or update',"M.t='LEAVE';M.e={};M.f=0;go('master')")}
+ ${tile('&#x1F4C5;','All schedules','Search by date',"go('hist')")}${tile('&#x1F465;','Staff and vehicles','Manage lists',"M.t='EMPLOYEES';M.e={};M.f=0;go('master')")}</div>`}
+const BR={};
+function brief(s){return s.groups.map(g=>`<div class="li"><span><b>${t12(g.time)}</b> &nbsp;${esc(g.projects.join(', ')||'No project')}<br><small>${esc(g.techs.join(', '))}${g.vehicle?' - '+esc(g.vehicle):''}</small></span></div>`).join('')||'<p>No assignments yet.</p>'}
+async function loadBrief(){for(const d of [today(),addDay(today(),1)]){const e=exist(d);if(!e||!$('b_'+d))continue;const k=e.id+e.updated;
+ try{BR[k]=BR[k]||await call('getSchedule',e.id);if($('b_'+d))$('b_'+d).innerHTML=brief(BR[k])}catch(x){}}}
 function addDay(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function newFor(d){const e=exist(d);if(e){toast('A schedule for this date already exists - opened it');return openS(e.id)}S=blank();S.date=d;autoLeave();go('edit')}
 async function chDate(v){const e=exist(v);if(e&&e.id!=S.id){S=await call('getSchedule',e.id);toast('A schedule for this date already exists - opened it');return go('edit')}S.date=v;autoLeave();draw()}
@@ -92,7 +97,7 @@ function chips(i,k){return `<div class="chips">${(i<0?S.leave:S.groups[i][k]).ma
 function mvG(i){const g=S.groups;[g[i-1],g[i]]=[g[i],g[i-1]];draw()}
 function cpG(i,np){const c=JSON.parse(JSON.stringify(S.groups[i]));if(np)c.projects=[];S.groups.splice(i+1,0,c);draw();toast('Details copied. Now add the new project.');setTimeout(()=>{const e=$('in'+(i+1)+'p');if(e){e.scrollIntoView({block:'center'});e.focus()}},60)}
 async function newProj(i){const n=$('in'+i+'p').value;if(!n.trim())return toast('Type the new project name in the search box first');D=await call('saveMaster','PROJECTS',{name:n.trim(),type:'PPM',active:'Yes'});S.groups[i].projects.push(n.trim());draw()}
-const gcard=(g,i)=>`<div class="card"><div class="li"><b>Assignment group ${i+1}</b><span>${i?`<button class="btn o" onclick="mvG(${i})">Move up</button>`:''}<button class="btn o" onclick="cpG(${i},1)">Same team, new project</button><button class="btn d" onclick="S.groups.splice(${i},1);draw()">Remove</button></span></div>
+const gcard=(g,i)=>`<div class="card"><div class="li"><b>Assignment group ${i+1}</b><span>${i?`<button class="btn o" onclick="mvG(${i})">Move up</button>`:''}<button class="btn o" onclick="cpG(${i},1)">+ Next project, same team</button><button class="btn d" onclick="S.groups.splice(${i},1);draw()">Remove</button></span></div>
  <label>Time</label><input type="time" value="${g.time}" onchange="setG(${i},'time',this.value)">
  <label>Projects (shared details below apply to all)</label>${chips(i,'projects')}<div class="row"><input id="in${i}p" list="dlP" placeholder="Search project"><button class="btn" onclick="addChip(${i},'projects','in${i}p')">Add</button></div><button class="btn o" onclick="newProj(${i})">Add new project to list</button>
  <div class="grid">${[['drop','Drop off'],['pick','Pick up'],['pe','Project engineer'],['sup','Supervisor']].map(([k,l])=>`<div><label>${l}</label><input list="dlE" value="${esc(g[k])}" onchange="setG(${i},'${k}',this.value)"></div>`).join('')}</div>
@@ -162,13 +167,16 @@ function hist(){const l=D.SCHEDULES.filter(s=>(!HF.q||s.date==HF.q)&&(!HF.t||s.t
 function fld(t,k){const v=M.e[k]||(k=='active'?'Yes':''),o=OPT[k+'_'+t]||OPT[k];
  return `<label>${k}</label>`+(o?`<select id="m_${k}">${o.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select>`
  :`<input id="m_${k}" value="${esc(v)}" ${k=='from'||k=='to'?'type="date"':''} ${t=='LEAVE'&&k=='name'?'list="dlE"':''}>`)}
-function master(){const t=M.t,f=F[t],rows=(D[t]||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(M.q.toLowerCase()));
- return `<div class="card"><select onchange="M.t=this.value;M.e={};draw()">${Object.keys(F).map(k=>`<option ${k==t?'selected':''}>${k}</option>`).join('')}</select>
- ${f.map(k=>fld(t,k)).join('')}<button class="btn" onclick="saveM()">${M.e.id||M.e.email?'Save changes':'Add'}</button><button class="btn o" onclick="M.e={};draw()">Clear</button></div>
- <div class="card"><input placeholder="Search" value="${esc(M.q)}" onchange="M.q=this.value;draw()">${rows.map(r=>{const k=esc(r.id||r.email);
- return `<div class="li"><span>${esc(f.map(x=>r[x]).filter(Boolean).join(', '))}</span><span><button class="btn o" onclick="editM('${k}')">Edit</button><button class="btn d" onclick="delM('${k}',this)">Delete</button></span></div>`}).join('')}</div>`}
+const LBL={PROJECTS:'Projects',EMPLOYEES:'Staff',VEHICLES:'Vehicles',LEAVE:'Leave'};
+function sub(t,r){if(t=='LEAVE')return fmtD(r.from)+' to '+fmtD(r.to)+(r.remarks?' - '+r.remarks:'');
+ return F[t].slice(1).map(x=>x=='active'?(r[x]=='No'?'Inactive':''):r[x]).filter(Boolean).join(' - ')}
+function master(){const t=M.t,f=F[t],q=M.q.toLowerCase(),rows=(D[t]||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+ const pills=Object.keys(LBL).map(k=>`<button class="pill${k==t?' on':''}" onclick="M.t='${k}';M.e={};M.f=0;M.q='';draw()">${LBL[k]} (${(D[k]||[]).length})</button>`).join('');
+ const form=M.f||M.e.id?`<div class="card"><b>${M.e.id?'Edit':'Add'} ${LBL[t].toLowerCase()}</b>${f.map(k=>fld(t,k)).join('')}<button class="btn" onclick="saveM()">Save</button><button class="btn o" onclick="M.e={};M.f=0;draw()">Cancel</button></div>`:'';
+ return `<div class="pills">${pills}</div>${form}<div class="card"><div class="row"><input placeholder="Search ${LBL[t].toLowerCase()}" value="${esc(M.q)}" onchange="M.q=this.value;draw()"><button class="btn" onclick="M.e={};M.f=1;draw()">+ Add</button></div>
+ ${rows.map(r=>{const k=esc(r.id||r.email);return `<div class="li"><span><b>${esc(r[f[0]])}</b><br><small>${esc(sub(t,r))}</small></span><span><button class="btn o" onclick="editM('${k}')">Edit</button><button class="btn d" onclick="delM('${k}',this)">Delete</button></span></div>`}).join('')||'<p>Nothing here yet. Tap + Add.</p>'}</div>`}
 function editM(k){M.e={...D[M.t].find(r=>(r.id||r.email)==k)};draw()}
-async function saveM(){const o={...M.e};F[M.t].forEach(k=>o[k]=$('m_'+k).value.trim());D=await call('saveMaster',M.t,o);M.e={};toast('Saved');draw()}
+async function saveM(){const o={...M.e};F[M.t].forEach(k=>o[k]=$('m_'+k).value.trim());D=await call('saveMaster',M.t,o);M.e={};M.f=0;toast('Saved');draw()}
 async function delM(k,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}D=await call('deleteMaster',M.t,k);draw()}
 
 call('getInit').then(d=>{D=d;go('dash')}).catch(e=>$('app').innerHTML='<div class="card">'+esc(e.message)+'</div>');
