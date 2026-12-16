@@ -98,6 +98,8 @@ function autoLeave(){const on=D.LEAVE.filter(l=>l.from<=S.date&&l.to>=S.date),u=
 const LA=(i,k)=>i==-1?S.leave:i==-2?(S.nleave=S.nleave||[]):S.groups[i][k];
 function setG(i,k,v){S.groups[i][k]=v;refresh()}
 function addChip(i,k,id){const v=$(id).value.trim();if(!v)return;const a=LA(i,k);if(!a.includes(v))a.push(v);draw()}
+function addLv(){const n=$('lvE').value,k=$('lvT').value;if(!n)return toast('Choose an employee first');S.leave=S.leave.filter(x=>x!=n);S.nleave=(S.nleave||[]).filter(x=>x!=n);S[k].push(n);draw()}
+function rmLv(k,j){S[k].splice(j,1);draw()}
 function rmChip(i,k,j){LA(i,k).splice(j,1);draw()}
 function chips(i,k){return `<div class="chips">${LA(i,k).map((v,j)=>`<span>${esc(v)}<i onclick="rmChip(${i},'${k}',${j})">&#x2715;</i></span>`).join('')}</div>`}
 function mvG(i){const g=S.groups;[g[i-1],g[i]]=[g[i],g[i-1]];draw()}
@@ -114,8 +116,11 @@ function edit(){S=S||blank();S.team='B2';S.title='';var head='<div class="card">
  return head+`
  <label>General notes</label><textarea rows="2" onchange="S.notes=this.value">${esc(S.notes)}</textarea></div>
  ${S.groups.map(gcard).join('')}<button class="btn" onclick="S.groups.push(grp());draw()">Add assignment group</button>
- <div class="card" style="margin-top:12px"><b>Annual leave</b>${chips(-1,'leave')}<div class="row"><input id="inL" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(-1,'leave','inL')">Add</button></div>
- <div style="height:12px"></div><b>Normal leave</b>${chips(-2,'leave')}<div class="row"><input id="inN" list="dlE" placeholder="Search employee"><button class="btn" onclick="addChip(-2,'leave','inN')">Add</button></div></div>
+ <div class="card" style="margin-top:12px"><b>Employees on leave</b>
+ <div class="grid"><div><label>Employee</label><select id="lvE"><option value="">Select employee</option>${act('EMPLOYEES').map(e=>`<option>${esc(e.name)}</option>`).join('')}</select></div>
+ <div><label>Leave type</label><select id="lvT"><option value="leave">Annual Leave</option><option value="nleave">Leave</option></select></div></div>
+ <button class="btn" onclick="addLv()">Add to leave list</button>
+ <div class="chips" style="margin-top:8px">${S.leave.map((n,j)=>`<span>${esc(n)} <small>(Annual)</small><i onclick="rmLv('leave',${j})">&#x2715;</i></span>`).join('')}${(S.nleave||[]).map((n,j)=>`<span>${esc(n)} <small>(Leave)</small><i onclick="rmLv('nleave',${j})">&#x2715;</i></span>`).join('')}</div></div>
  <div class="card"><b>Checks</b><div id="wr"></div></div><div class="card"><b>Preview</b><div class="pv" id="pv"></div></div>
  <div class="card"><button class="btn o" onclick="save()">Save draft</button><button class="btn" onclick="save().then(()=>go('exp'))">Save and export</button></div>`}
 function warnings(){const w=[],seen={},onL=new Set([...S.leave,...(S.nleave||[])]);
@@ -132,7 +137,7 @@ function preview(){const R=[];S.groups.forEach((g,gi)=>(g.projects.length?g.proj
  for(let c=1;c<9;c++){let i=0;while(i<R.length){let j=i+1;while(j<R.length&&R[j].v[c]==R[i].v[c]&&(R[i].v[c]!==''||R[j].gi==R[i].gi)&&(c!=1||R[j].v[2]==R[i].v[2]))j++;sp[i][c]=j-i;for(let k=i+1;k<j;k++)sp[k][c]=0;i=j}}
  const r=R.map((x,i)=>'<tr>'+x.v.map((v,c)=>sp[i][c]?`<td${c?` rowspan="${sp[i][c]}"`:' style="text-align:left"'}>${esc(v)}</td>`:'').join('')+'</tr>').join('');
  return `<table><tr><td colspan=9 class="t"><b>B2 SCHEDULE</b></td></tr><tr><td colspan=9 class="d"><b>${fmtD(S.date)} &#x2013; ${day(S.date)}</b></td></tr>
- <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${[['Annual Leave',S.leave],['Leave',S.nleave||[]]].filter(x=>x[1].length).map(x=>`<tr><td colspan=9 style="background:#FFF2CC"><b>${x[0]}: ${esc(x[1].join(', '))}</b></td></tr>`).join('')}</table>`}
+ <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${(t=>t?`<tr><td colspan=9 style="background:#FFF2CC"><b>${esc(t)}</b></td></tr>`:'')([['Annual Leave',S.leave],['Leave',S.nleave||[]]].filter(x=>x[1].length).map(x=>x[0]+': '+x[1].join(', ')).join('   |   '))}</table>`}
 function refresh(){$('pv').innerHTML=preview();const w=warnings();$('wr').innerHTML=w.length?w.map(x=>`<div class="warn">&#x26a0; ${esc(x)}</div>`).join(''):'<p>No problems found.</p>';if(w.some(x=>x.includes('same time')))$('wr').innerHTML+='<button class="btn" onclick="combine()">Combine groups that share staff or vehicle</button>'}
 async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';localUpsert(S);toast(S.pdfUrl||S.imgUrl?'Saved. Generate the PDF/image again to update them.':'Draft saved')}
 async function gen(f){const n=f=='pdf'?'PDF':'Excel';toast('Generating '+n+'...');const r=await call('generateFiles',S,f);Object.assign(S,r,{status:'Final'});localUpsert(S);draw();toast(n+' ready')}
