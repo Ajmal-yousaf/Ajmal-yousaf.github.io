@@ -54,7 +54,7 @@ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 const fmtD=d=>d?d.split('-').reverse().join('/'):'',day=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'long'}).toUpperCase():'';
 const t12=t=>{const m=String(t||'').split(':');if(m.length!=2||m[0]===''||isNaN(m[0])||isNaN(m[1]))return t||'';const h=+m[0];return(h%12||12)+':'+m[1]+(h<12?' AM':' PM')};
 const API_URL='https://script.google.com/macros/s/AKfycbz7Km4zIRGhtutibUBIXx93I9NKXgnXT__raR16VGJ5nVd3yOIhFoQHNIdFOhL3nN-8kw/exec';
-function call(fn,...a){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data}).catch(e=>{toast(e.message||'Network error');throw e})}
+function call(fn,...a){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);if(r.data&&r.data.SCHEDULES&&r.data.LEAVE)try{localStorage.setItem('ds_init',JSON.stringify(r.data))}catch(z){}return r.data}).catch(e=>{toast(e.message||'Network error');throw e})}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3500)}
 function go(v){V=v;draw();scrollTo(0,0)}
 function draw(){$('app').innerHTML=dls()+{dash,edit,hist,master,exp}[V]();if(V=='edit')refresh();if(V=='dash')loadBrief();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',V=='master'&&M.t=='LEAVE'?!!b.dataset.l:b.dataset.v==V))}
@@ -76,10 +76,13 @@ function dash(){const t=today(),tm=addDay(t,1),sc=D.SCHEDULES,last=sc.find(s=>s.
  ${plan('Tomorrow',tm,1)}${plan('Today',t,0)}
  <div class="tiles">${tile('&#x2795;','New schedule','Pick any date','newSched()')}${tile('&#x1F334;','Annual leave','Add or update',"M.t='LEAVE';M.e={};M.f=0;go('master')")}
  ${tile('&#x1F4C5;','All schedules','Search by date',"go('hist')")}${tile('&#x1F465;','Staff and vehicles','Manage lists',"M.t='EMPLOYEES';M.e={};M.f=0;go('master')")}</div>`}
-const BR={};
+let BR={};try{BR=JSON.parse(localStorage.getItem('ds_br'))||{}}catch(e){}
+function cacheD(){try{localStorage.setItem('ds_init',JSON.stringify(D))}catch(e){}}
+function localUpsert(s){const g=s.groups||[],st=JSON.stringify({p:g.reduce((a,x)=>a+x.projects.length,0),g:g.length,e:new Set(g.flatMap(x=>[x.drop,x.pick,x.pe,x.sup,...x.techs]).filter(Boolean)).size});
+ D.SCHEDULES=D.SCHEDULES.filter(x=>x.id!=s.id&&x.date!=s.date).concat({id:s.id,date:s.date,team:'B2',title:'',notes:s.notes||'',status:s.status||'Draft',stats:st,pdfUrl:s.pdfUrl||'',xlsUrl:s.xlsUrl||'',updated:new Date().toISOString(),by:''}).sort((a,b)=>b.date.localeCompare(a.date));cacheD()}
 function brief(s){return s.groups.map(g=>`<div class="li"><span><b>${t12(g.time)}</b> &nbsp;${esc(g.projects.join(', ')||'No project')}<br><small>${esc(g.techs.join(', '))}${g.vehicle?' - '+esc(g.vehicle):''}</small></span></div>`).join('')||'<p>No assignments yet.</p>'}
 async function loadBrief(){for(const d of [today(),addDay(today(),1)]){const e=exist(d);if(!e||!$('b_'+d))continue;const k=e.id+e.updated;
- try{BR[k]=BR[k]||await call('getSchedule',e.id);if($('b_'+d))$('b_'+d).innerHTML=brief(BR[k])}catch(x){}}}
+ try{if(BR[k]){if($('b_'+d))$('b_'+d).innerHTML=brief(BR[k])}else{BR[k]=await call('getSchedule',e.id);if($('b_'+d))$('b_'+d).innerHTML=brief(BR[k]);const ks=Object.keys(BR);ks.slice(0,Math.max(0,ks.length-8)).forEach(z=>delete BR[z]);try{localStorage.setItem('ds_br',JSON.stringify(BR))}catch(z){}}}catch(x){}}}
 function addDay(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function newFor(d){const e=exist(d);if(e){toast('A schedule for this date already exists - opened it');return openS(e.id)}S=blank();S.date=d;autoLeave();go('edit')}
 async function chDate(v){const e=exist(v);if(e&&e.id!=S.id){S=await call('getSchedule',e.id);toast('A schedule for this date already exists - opened it');return go('edit')}S.date=v;autoLeave();draw()}
@@ -131,8 +134,8 @@ function preview(){const R=[];S.groups.forEach((g,gi)=>(g.projects.length?g.proj
  return `<table><tr><td colspan=9 class="t"><b>B2 SCHEDULE</b></td></tr><tr><td colspan=9 class="d"><b>${fmtD(S.date)} &#x2013; ${day(S.date)}</b></td></tr>
  <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${[['Annual Leave',S.leave],['Leave',S.nleave||[]]].filter(x=>x[1].length).map(x=>`<tr><td colspan=9 style="background:#FFF2CC"><b>${x[0]}: ${esc(x[1].join(', '))}</b></td></tr>`).join('')}</table>`}
 function refresh(){$('pv').innerHTML=preview();const w=warnings();$('wr').innerHTML=w.length?w.map(x=>`<div class="warn">&#x26a0; ${esc(x)}</div>`).join(''):'<p>No problems found.</p>';if(w.some(x=>x.includes('same time')))$('wr').innerHTML+='<button class="btn" onclick="combine()">Combine groups that share staff or vehicle</button>'}
-async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';D=await call('getInit');toast(S.pdfUrl||S.imgUrl?'Saved. Generate the PDF/image again to update them.':'Draft saved')}
-async function gen(f){const n=f=='pdf'?'PDF':'Excel';toast('Generating '+n+'...');const r=await call('generateFiles',S,f);Object.assign(S,r,{status:'Final'});D=await call('getInit');draw();toast(n+' ready')}
+async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';localUpsert(S);toast(S.pdfUrl||S.imgUrl?'Saved. Generate the PDF/image again to update them.':'Draft saved')}
+async function gen(f){const n=f=='pdf'?'PDF':'Excel';toast('Generating '+n+'...');const r=await call('generateFiles',S,f);Object.assign(S,r,{status:'Final'});localUpsert(S);draw();toast(n+' ready')}
 function combine(){const out=[],ppl=x=>new Set([x.drop,x.pick,x.pe,x.sup,...x.techs,x.vehicle].filter(v=>v&&!ALT.includes(v)));
  S.groups.forEach(g=>{const m=out.find(h=>h.time==g.time&&[...ppl(g)].some(p=>ppl(h).has(p)));
   if(!m)return out.push(JSON.parse(JSON.stringify(g)));
@@ -152,7 +155,7 @@ async function genImg(){toast('Creating image...');try{
  const d=document.createElement('div');d.className='pv';d.style.cssText='position:fixed;left:-20000px;top:0;width:1400px;background:#fff;padding:20px';
  d.innerHTML=preview();d.querySelector('table').style.width='100%';document.body.appendChild(d);
  const c=await html2canvas(d,{scale:2,backgroundColor:'#ffffff'});d.remove();
- const r=await call('saveImage',S,c.toDataURL('image/png').split(',')[1]);Object.assign(S,r);D=await call('getInit');draw();toast('Image ready')}catch(e){toast(e.message||'Image failed')}}
+ const r=await call('saveImage',S,c.toDataURL('image/png').split(',')[1]);Object.assign(S,r);localUpsert(S);draw();toast('Image ready')}catch(e){toast(e.message||'Image failed')}}
 function exp(){const o=D.SCHEDULES.map(s=>`<option value="${s.id}" ${S&&S.id==s.id?'selected':''}>${esc(s.team)} &#x2013; ${fmtD(s.date)} (${s.status})</option>`).join(''),w=S?warnings():[];
  return `<div class="card"><label>Schedule</label><select onchange="pick(this.value)"><option value="">Choose a schedule</option>${o}</select></div>`+(S&&S.id?`<div class="card"><b>${esc(S.team)} &#x2013; ${fmtD(S.date)} &#x2013; ${day(S.date)}</b>
  ${w.length?`<div class="warn">&#x26a0; ${w.length} warning(s). Open the schedule to review them.</div>`:''}<div class="pv">${preview()}</div></div>
@@ -183,6 +186,9 @@ function editM(k){M.e={...D[M.t].find(r=>(r.id||r.email)==k)};draw()}
 async function saveM(){const o={...M.e};F[M.t].forEach(k=>o[k]=$('m_'+k).value.trim());D=await call('saveMaster',M.t,o);M.e={};M.f=0;toast('Saved');draw()}
 async function delM(k,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}D=await call('deleteMaster',M.t,k);draw()}
 
-call('getInit').then(d=>{D=d;go('dash')}).catch(e=>$('app').innerHTML='<div class="card">'+esc(e.message)+'</div>');
+let C0=null;try{C0=JSON.parse(localStorage.getItem('ds_init'))}catch(e){}
+if(C0&&C0.SCHEDULES){D=C0;go('dash')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(V=='dash'||V=='hist'))call('getInit').then(d=>{D=d;cacheD();draw()}).catch(()=>{})});
+call('getInit').then(d=>{D=d;if(!C0||V=='dash'||V=='hist')go(V)}).catch(e=>{if(!C0)$('app').innerHTML='<div class="card">'+esc(e.message)+'</div>'});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js');
 </script></body></html>
