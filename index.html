@@ -137,9 +137,9 @@ function preview(){const R=[];S.groups.forEach((g,gi)=>(g.projects.length?g.proj
  for(let c=1;c<9;c++){let i=0;while(i<R.length){let j=i+1;while(j<R.length&&R[j].v[c]==R[i].v[c]&&(R[i].v[c]!==''||R[j].gi==R[i].gi)&&(c!=1||R[j].v[2]==R[i].v[2]))j++;sp[i][c]=j-i;for(let k=i+1;k<j;k++)sp[k][c]=0;i=j}}
  const r=R.map((x,i)=>'<tr>'+x.v.map((v,c)=>sp[i][c]?`<td${c?` rowspan="${sp[i][c]}"`:' style="text-align:left"'}>${esc(v)}</td>`:'').join('')+'</tr>').join('');
  return `<table><tr><td colspan=9 class="t"><b>B2 SCHEDULE</b></td></tr><tr><td colspan=9 class="d"><b>${fmtD(S.date)} &#x2013; ${day(S.date)}</b></td></tr>
- <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${(t=>t?`<tr><td colspan=9 style="background:#FFF2CC"><b>${esc(t)}</b></td></tr>`:'')([['Annual Leave',S.leave],['Leave',S.nleave||[]]].filter(x=>x[1].length).map(x=>x[0]+': '+x[1].join(', ')).join('   |   '))}</table>`}
+ <tr>${COLS.map(h=>`<th>${h}</th>`).join('')}</tr>${r}${(t=>t?`<tr><td colspan=9 style="background:#1F4E9E;color:#fff"><b>${esc(t)}</b></td></tr>`:'')([['Annual Leave',S.leave],['Leave',S.nleave||[]]].filter(x=>x[1].length).map(x=>x[0]+': '+x[1].join(', ')).join('   |   '))}</table>`}
 function refresh(){$('pv').innerHTML=preview();const w=warnings();$('wr').innerHTML=w.length?w.map(x=>`<div class="warn">&#x26a0; ${esc(x)}</div>`).join(''):'<p>No problems found.</p>';if(w.some(x=>x.includes('same time')))$('wr').innerHTML+='<button class="btn" onclick="combine()">Combine groups that share staff or vehicle</button>'}
-async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';localUpsert(S);toast(S.pdfUrl||S.imgUrl?'Saved. Generate the PDF/image again to update them.':'Draft saved')}
+async function save(){S.id=await call('saveSchedule',S);S.status=S.status||'Draft';localUpsert(S);toast(S.pdfUrl?'Saved. Generate the PDF again to update it.':'Draft saved')}
 async function gen(f){const n=f=='pdf'?'PDF':'Excel';toast('Generating '+n+'...');const r=await call('generateFiles',S,f);Object.assign(S,r,{status:'Final'});localUpsert(S);draw();toast(n+' ready')}
 function combine(){const out=[],ppl=x=>new Set([x.drop,x.pick,x.pe,x.sup,...x.techs,x.vehicle].filter(v=>v&&!ALT.includes(v)));
  S.groups.forEach(g=>{const m=out.find(h=>h.time==g.time&&[...ppl(g)].some(p=>ppl(h).has(p)));
@@ -149,22 +149,30 @@ function combine(){const out=[],ppl=x=>new Set([x.drop,x.pick,x.pe,x.sup,...x.te
  S.groups=out;draw();toast('Groups combined')}
 async function pick(id){if(id){S=await call('getSchedule',id);draw()}}
 const dl=u=>{const p=String(u||'').split('/d/');return p.length>1?H+'drive.google.com/uc?export=download&id='+p[1].split('/')[0]:u};
-function links(){const a=[];
- if(S.pdfUrl)a.push(`<a class="btn" href="${dl(S.pdfUrl)}" target="_blank">Download PDF</a><a class="btn o" href="${S.pdfUrl}" target="_blank">Open PDF</a>`);
- if(S.imgUrl)a.push(`<a class="btn" href="${dl(S.imgUrl)}" target="_blank">Download image</a><a class="btn o" href="${S.imgUrl}" target="_blank">Open image</a>`);
- const u=[S.pdfUrl&&'PDF: '+S.pdfUrl,S.imgUrl&&'Image: '+S.imgUrl].filter(Boolean).join(NL);
- if(u)a.push(`<a class="btn o" target="_blank" href="${H}wa.me/?text=${encodeURIComponent(S.team+' Schedule '+fmtD(S.date)+' - '+day(S.date)+NL+u)}">Share on WhatsApp</a>`);
- return a.join('')}
-async function genImg(){toast('Creating image...');try{
- if(!window.html2canvas)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=H+'cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Could not load the image tool. Check your internet.'));document.head.appendChild(sc)});
+function links(){return ''}
+async function loadLib(n,src){if(!window[n])await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=H+src;sc.onload=ok;sc.onerror=()=>no(new Error('Could not load the '+n+' tool. Check your internet.'));document.head.appendChild(sc)})}
+async function schedCanvas(){await loadLib('html2canvas','cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
  const d=document.createElement('div');d.className='pv';d.style.cssText='position:fixed;left:-20000px;top:0;width:1400px;background:#fff;padding:20px';
  d.innerHTML=preview();d.querySelector('table').style.width='100%';document.body.appendChild(d);
- const c=await html2canvas(d,{scale:2,backgroundColor:'#ffffff'});d.remove();
- const r=await call('saveImage',S,c.toDataURL('image/png').split(',')[1]);Object.assign(S,r);localUpsert(S);draw();toast('Image ready')}catch(e){toast(e.message||'Image failed')}}
+ const c=await html2canvas(d,{scale:2,backgroundColor:'#ffffff'});d.remove();return c}
+async function imgBlob(){const c=await schedCanvas();return new Promise(ok=>c.toBlob(ok,'image/png'))}
+async function pdfBlob(){await loadLib('jspdf','cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+ const c=await schedCanvas(),doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),m=8,w=281,h=194,sh=c.height*w/c.width;
+ if(sh<=h)doc.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',m,m,w,sh);
+ else{const px=Math.floor(c.width*h/w);for(let y=0,p=0;y<c.height;y+=px,p++){const q=document.createElement('canvas');q.width=c.width;q.height=Math.min(px,c.height-y);
+  q.getContext('2d').drawImage(c,0,y,c.width,q.height,0,0,c.width,q.height);if(p)doc.addPage();doc.addImage(q.toDataURL('image/jpeg',0.95),'JPEG',m,m,w,q.height*w/c.width)}}
+ return doc.output('blob')}
+function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+async function shareBlob(b,n,t){const f=new File([b],n,{type:t});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else toast('Sharing is not supported here. Use Download instead.')}
+function markFinal(){if(S.status!='Final'&&S.id){S.status='Final';call('saveSchedule',S).then(()=>localUpsert(S)).catch(()=>{})}}
+async function out(kind,share){const pdf=kind=='pdf';toast('Creating '+(pdf?'PDF':'image')+'...');
+ try{const b=pdf?await pdfBlob():await imgBlob(),n='B2 Schedule '+S.date+(pdf?'.pdf':'.png'),t=pdf?'application/pdf':'image/png';
+  if(share)await shareBlob(b,n,t);else{saveBlob(b,n);toast((pdf?'PDF':'Image')+' saved to your phone (Downloads)')}markFinal()}
+ catch(e){if(e.name!='AbortError')toast(e.message||'Failed')}}
 function exp(){const o=D.SCHEDULES.map(s=>`<option value="${s.id}" ${S&&S.id==s.id?'selected':''}>${esc(s.team)} &#x2013; ${fmtD(s.date)} (${s.status})</option>`).join(''),w=S?warnings():[];
  return `<div class="card"><label>Schedule</label><select onchange="pick(this.value)"><option value="">Choose a schedule</option>${o}</select></div>`+(S&&S.id?`<div class="card"><b>${esc(S.team)} &#x2013; ${fmtD(S.date)} &#x2013; ${day(S.date)}</b>
  ${w.length?`<div class="warn">&#x26a0; ${w.length} warning(s). Open the schedule to review them.</div>`:''}<div class="pv">${preview()}</div></div>
- <div class="card"><button class="btn o" onclick="go('edit')">Edit schedule</button><button class="btn" onclick="gen('pdf')">Generate PDF</button><button class="btn" onclick="genImg()">Generate image</button><div>${links()}</div></div>`:'<div class="card"><p>Choose a saved schedule to export.</p></div>')}
+ <div class="card"><button class="btn o" onclick="go('edit')">Edit schedule</button><button class="btn" onclick="out('pdf')">Download PDF</button><button class="btn o" onclick="out('pdf',1)">Share PDF</button><button class="btn" onclick="out('img')">Download image</button><button class="btn o" onclick="out('img',1)">Share image</button><div>${links()}</div></div>`:'<div class="card"><p>Choose a saved schedule to export.</p></div>')}
 
 /* History */
 async function delS(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.c='';b.textContent='Delete'},4000);return}D=await call('deleteSchedule',id);if(S&&S.id==id)S=null;toast('Schedule deleted');draw()}
